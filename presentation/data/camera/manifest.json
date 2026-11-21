@@ -1,0 +1,212 @@
+{
+ "seed": 836,
+ "labels": {
+  "oracle_coarse": "Oracle",
+  "ppo_pixel_fc": "FcE",
+  "ppo_pixel_ortho": "OrB",
+  "ppo_pixel_estimator": "ScE",
+  "ppo_pixel_posvel": "PVE"
+ },
+ "runs": [
+  {
+   "file": "oracle_coarse__clean.json",
+   "solver": "oracle_coarse",
+   "channel": "clean",
+   "level": "none",
+   "steps": 67,
+   "exit_step": null
+  },
+  {
+   "file": "ppo_pixel_fc__clean-none.json",
+   "solver": "ppo_pixel_fc",
+   "channel": "clean",
+   "level": "none",
+   "steps": 67,
+   "exit_step": null
+  },
+  {
+   "file": "ppo_pixel_fc__measurement-standard.json",
+   "solver": "ppo_pixel_fc",
+   "channel": "measurement",
+   "level": "standard",
+   "steps": 67,
+   "exit_step": null
+  },
+  {
+   "file": "ppo_pixel_fc__measurement-divergent.json",
+   "solver": "ppo_pixel_fc",
+   "channel": "measurement",
+   "level": "divergent",
+   "steps": 67,
+   "exit_step": null
+  },
+  {
+   "file": "ppo_pixel_fc__control-divergent.json",
+   "solver": "ppo_pixel_fc",
+   "channel": "control",
+   "level": "divergent",
+   "steps": 67,
+   "exit_step": null
+  },
+  {
+   "file": "ppo_pixel_fc__parametric-divergent.json",
+   "solver": "ppo_pixel_fc",
+   "channel": "parametric",
+   "level": "divergent",
+   "steps": 67,
+   "exit_step": null
+  },
+  {
+   "file": "ppo_pixel_fc__disturbance-divergent.json",
+   "solver": "ppo_pixel_fc",
+   "channel": "disturbance",
+   "level": "divergent",
+   "steps": 67,
+   "exit_step": null
+  },
+  {
+   "file": "ppo_pixel_ortho__clean-none.json",
+   "solver": "ppo_pixel_ortho",
+   "channel": "clean",
+   "level": "none",
+   "steps": 67,
+   "exit_step": null
+  },
+  {
+   "file": "ppo_pixel_ortho__measurement-standard.json",
+   "solver": "ppo_pixel_ortho",
+   "channel": "measurement",
+   "level": "standard",
+   "steps": 67,
+   "exit_step": null
+  },
+  {
+   "file": "ppo_pixel_ortho__measurement-divergent.json",
+   "solver": "ppo_pixel_ortho",
+   "channel": "measurement",
+   "level": "divergent",
+   "steps": 67,
+   "exit_step": null
+  },
+  {
+   "file": "ppo_pixel_ortho__control-divergent.json",
+   "solver": "ppo_pixel_ortho",
+   "channel": "control",
+   "level": "divergent",
+   "steps": 67,
+   "exit_step": null
+  },
+  {
+   "file": "ppo_pixel_ortho__parametric-divergent.json",
+   "solver": "ppo_pixel_ortho",
+   "channel": "parametric",
+   "level": "divergent",
+   "steps": 67,
+   "exit_step": null
+  },
+  {
+   "file": "ppo_pixel_ortho__disturbance-divergent.json",
+   "solver": "ppo_pixel_ortho",
+   "channel": "disturbance",
+   "level": "divergent",
+   "steps": 67,
+   "exit_step": null
+  },
+  {
+   "file": "ppo_pixel_estimator__clean-none.json",
+   "solver": "ppo_pixel_estimator",
+   "channel": "clean",
+   "level": "none",
+   "steps": 67,
+   "exit_step": null
+  },
+  {
+   "file": "ppo_pixel_estimator__measurement-standard.json",
+   "solver": "ppo_pixel_estimator",
+   "channel": "measurement",
+   "level": "standard",
+   "steps": 67,
+   "exit_step": null
+  },
+  {
+   "file": "ppo_pixel_estimator__measurement-divergent.json",
+   "solver": "ppo_pixel_estimator",
+   "channel": "measurement",
+   "level": "divergent",
+   "steps": 67,
+   "exit_step": null
+  },
+  {
+   "file": "ppo_pixel_estimator__control-divergent.json",
+   "solver": "ppo_pixel_estimator",
+   "channel": "control",
+   "level": "divergent",
+   "steps": 67,
+   "exit_step": null
+  },
+  {
+   "file": "ppo_pixel_estimator__parametric-divergent.json",
+   "solver": "ppo_pixel_estimator",
+   "channel": "parametric",
+   "level": "divergent",
+   "steps": 67,
+   "exit_step": null
+  },
+  {
+   "file": "ppo_pixel_estimator__disturbance-divergent.json",
+   "solver": "ppo_pixel_estimator",
+   "channel": "disturbance",
+   "level": "divergent",
+   "steps": 67,
+   "exit_step": null
+  },
+  {
+   "file": "ppo_pixel_posvel__clean-none.json",
+   "solver": "ppo_pixel_posvel",
+   "channel": "clean",
+   "level": "none",
+   "steps": 67,
+   "exit_step": null
+  },
+  {
+   "file": "ppo_pixel_posvel__measurement-standard.json",
+   "solver": "ppo_pixel_posvel",
+   "channel": "measurement",
+   "level": "standard",
+   "steps": 46,
+   "exit_step": 46
+  },
+  {
+   "file": "ppo_pixel_posvel__measurement-divergent.json",
+   "solver": "ppo_pixel_posvel",
+   "channel": "measurement",
+   "level": "divergent",
+   "steps": 52,
+   "exit_step": 52
+  },
+  {
+   "file": "ppo_pixel_posvel__control-divergent.json",
+   "solver": "ppo_pixel_posvel",
+   "channel": "control",
+   "level": "divergent",
+   "steps": 29,
+   "exit_step": 29
+  },
+  {
+   "file": "ppo_pixel_posvel__parametric-divergent.json",
+   "solver": "ppo_pixel_posvel",
+   "channel": "parametric",
+   "level": "divergent",
+   "steps": 48,
+   "exit_step": 48
+  },
+  {
+   "file": "ppo_pixel_posvel__disturbance-divergent.json",
+   "solver": "ppo_pixel_posvel",
+   "channel": "disturbance",
+   "level": "divergent",
+   "steps": 67,
+   "exit_step": null
+  }
+ ]
+}
