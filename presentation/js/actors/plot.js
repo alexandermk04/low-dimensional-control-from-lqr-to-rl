@@ -6,7 +6,7 @@
 //   frame: { x0, x1, y0, y1 },                      plot area in stage coordinates (optional)
 //   y: { kind: "linear" | "log" | "symlog", domain, linthresh, ticks, fmt },
 //   slots: n,                                       number of equal columns for the marks
-//   marks: [{ id, slot, color, label, cell | value, err, text, note, hatch, ghost }],
+//   marks: [{ id, slot, color, label, labelHTML, italic, cell | value, err, text, note, hatch, ghost }],
 //   stagger: s,                                     new marks grow one after the other
 //   groups: [{ from, to, label }],                  labels spanning slots
 //   ref: { y, label },
@@ -185,7 +185,9 @@ export function plotActor(root) {
         value: { x: cx, y: Math.min(top, hi) - 16 },
         note: { x: cx, y: Math.min(top, hi) - (m.text ? 48 : 16) },
       };
-      n.label.textContent = m.label || "";
+      // A label may carry SVG markup (symbols such as ṗ and p̈, whose dots are placed as separate glyphs).
+      if (m.labelHTML) n.label.innerHTML = m.labelHTML; else n.label.textContent = m.label || "";
+      n.label.setAttribute("font-style", m.italic ? "italic" : "normal");
       n.value.textContent = m.text || "";
       n.note.textContent = m.note || "";
       const stroke = isBox || m.err ? m.color : "none";
@@ -221,10 +223,12 @@ export function plotActor(root) {
         tw(n, { attr: a }, ctx); fade(n, 1, fresh);
       }, ctx);
 
-    join(pools.title, state.title ? [state.title] : [], () => "title", () => node("text", { class: "plot-title" }, G.text),
+    // The plot title, or the name of the y-axis: one horizontal line at the top of the axis.
+    const title = state.title || state.y.label;
+    join(pools.title, title ? [title] : [], () => "title", () => node("text", { class: "plot-title" }, G.text),
       (n, t, fresh) => {
-        const a = { x: f.x0 - 17, y: f.y0 - 34 };
-        n.textContent = t;
+        const a = { x: state.title ? f.x0 - 17 : f.x0 - 100, y: f.y0 - 34 };
+        n.innerHTML = t;
         if (fresh) gsap.set(n, { attr: a });
         tw(n, { attr: a }, ctx); fade(n, 1, fresh);
       }, ctx);

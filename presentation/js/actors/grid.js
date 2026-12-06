@@ -1,5 +1,5 @@
 // The seven LQR solvers as a map: what they know about the system (columns) against how they
-// find the gain (rows). State: { cols } = number of columns shown.
+// find the gain (rows). State: { cols, dim } = number of columns shown, indices of faded columns.
 
 import { presence, tw } from "../stage.js";
 
@@ -25,7 +25,7 @@ export function gridActor(root) {
     to(state, ctx) {
       presence(el, !!state, ctx);
       if (!state) return;
-      cols.forEach((c, j) => tw(c, { autoAlpha: j < state.cols ? 1 : 0, y: j < state.cols ? 0 : 14 }, ctx, { duration: 0.5 }));
+      cols.forEach((c, j) => tw(c, { autoAlpha: j < state.cols ? (state.dim?.includes(j) ? 0.3 : 1) : 0, y: j < state.cols ? 0 : 14 }, ctx, { duration: 0.5 }));
     },
   };
 }

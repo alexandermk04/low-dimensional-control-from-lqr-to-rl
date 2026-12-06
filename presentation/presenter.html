@@ -8,7 +8,11 @@
   header { display: flex; justify-content: space-between; align-items: baseline; color: #8FB0C4; }
   #clock { font-size: 54px; font-weight: 600; color: #fff; font-variant-numeric: tabular-nums; }
   h1 { font-size: 30px; line-height: 1.25; margin: 18px 0 8px; }
-  #note { font-size: 26px; line-height: 1.5; margin: 18px 0 28px; white-space: pre-wrap; }
+  #note { font-size: 26px; line-height: 1.4; margin: 18px 0 28px; padding-left: 1.1em; }
+  #note li { margin: 6px 0; }
+  /* What the next click brings: a marker instead of a bullet. */
+  #note li.click { list-style: none; margin-left: -1.1em; color: #7FE3EE; }
+  #note li.click::before { content: "▸ "; }
   #next { color: #8FB0C4; border-top: 1px solid #2B4A5F; padding-top: 14px; }
   kbd { border: 1px solid #456; border-radius: 5px; padding: 0 6px; }
 </style>
@@ -17,7 +21,7 @@
 <!-- Presenter view: follows the deck window over a BroadcastChannel. → / ← also drive the deck; T resets the timer. -->
 <header><span id="where">Open the deck first</span><span id="clock">00:00</span></header>
 <h1 id="headline"></h1>
-<div id="note"></div>
+<ul id="note"></ul>
 <div id="next"></div>
 <p style="color:#8FB0C4;font-size:16px"><kbd>→</kbd> next · <kbd>←</kbd> back · <kbd>T</kbd> reset timer (starts on the first click)</p>
 <script>
@@ -28,9 +32,18 @@
     const d = ev.data; if (d.index === undefined) return;
     if (t0 === null && d.index > 0) t0 = Date.now();
     $("where").textContent = `${d.scene} · step ${d.index + 1} of ${d.total}`;
-    $("headline").textContent = d.headline; $("note").textContent = d.note;
+    $("headline").textContent = d.headline; renderNote(d.note);
     $("next").textContent = d.next ? `Next: ${d.next}` : "";
   };
+  // One bullet per line of the note; lines starting with "Click" mark the next click.
+  function renderNote(note) {
+    $("note").replaceChildren(...(note || "").split("\n").filter(Boolean).map((line) => {
+      const li = document.createElement("li");
+      if (line.startsWith("Click")) { li.className = "click"; line = line.replace(/^Click:?\s*/, "Click: "); }
+      li.textContent = line;
+      return li;
+    }));
+  }
   ch.postMessage({ cmd: "hello" });
   addEventListener("keydown", (ev) => {
     if (["ArrowRight", "PageDown", " "].includes(ev.key)) ch.postMessage({ cmd: "next" });

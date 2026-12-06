@@ -40,6 +40,7 @@ export function paramsActor(root, data) {
       <rect width="13" height="13" fill="#fff"/><rect width="5" height="13" fill="${it.color}"/></pattern>`).join("")}</defs>
     ${ticks.map((t) => `<line class="${t ? "grid" : "base"}" x1="300" x2="1800" y1="${y(t)}" y2="${y(t)}"/>
       <text x="276" y="${y(t) + 8}" text-anchor="end">${t ? t / 1000 + "k" : "0"}</text>`).join("")}
+    <text class="plot-title" data-id="ylabel" x="200" y="${y(MAX) - 34}">Actor parameters</text>
     ${items.map((it) => `<path data-bar="${it.key}" fill="${it.color}"/>
       <path data-frozen="${it.key}" fill="url(#hatch-${it.key})" stroke="${it.color}" stroke-width="${STROKE}"/>`).join("")}`);
 
@@ -64,6 +65,7 @@ export function paramsActor(root, data) {
       const entered = presence(el, !!state, ctx) && !!state;
       if (!state) return;
       const { step } = state;
+      el.querySelector("[data-id=ylabel]").textContent = step >= 1 ? "Actor parameters trained by PPO" : "Actor parameters";
       items.forEach((it, i) => {
         const x = barX(it.key, step), alpha = shownAt(it.key, step) ? 1 : 0;
         const grow = entered && ctx.animate;

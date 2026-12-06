@@ -56,7 +56,7 @@ export function loopActor(root) {
   const ctrl = {
     plain: label(el, tex("u_k = -K x_k"), 960, YC),
     inflated: label(el, tex("v_k = -K y_k"), 960, YC),
-    policy: label(el, tex(String.raw`v_k \sim \pi_\theta(\,\cdot \mid y_k)`), 960, YC),
+    policy: label(el, tex(String.raw`v_k = \pi_\theta(y_k)`), 960, YC),   // deterministic: the mean action is evaluated
   };
   const lx = label(el, tex("x_k"), 1430, YP - 34);
   const lu = label(el, tex("u_k"), 490, YP - 34);

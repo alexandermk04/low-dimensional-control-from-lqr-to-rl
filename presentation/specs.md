@@ -3,7 +3,8 @@
 Living document. Every design, wording and build decision for the defense deck is checked
 against this file. When a decision changes, change it here first.
 
-- **Status:** v0.3 (2026-11-13): content pass after the first walk-through (`improvements.md`); see §12.
+- **Status:** v0.4 (2026-12-06): restructure after the meeting with the supervisor (audience without a control
+  background, fewer formulas); see §12.4. v0.3 (2026-11-13): content pass after the first walk-through (`improvements.md`); see §12.
   v0.2 (2026-11-12). v0.1 came from the interview on 2026-11-07; v0.2 rebuilds the
   presentation layer after the review of the v1 deck: one continuous stage instead of slides, a
   light "Syllabus"-based design, no controls, no logbook panel. Sections marked *(proposed)* are
@@ -134,7 +135,8 @@ Every scene shows exactly:
 - Same conventions as the thesis: box = IQR, line = median, whiskers = 5th–95th percentile,
   outlier points; log axes where the thesis uses them.
 - Axis ticks are written the way one would say them ("100k", not "10⁵" on a linear axis). What is
-  plotted is named in the annotation line, not in a rotated axis title.
+  plotted is named by a short horizontal label at the top of the y-axis (v0.4, replaces the annotation
+  line for this); the annotation keeps only the context (inflation size, intensity, seeds).
 - **No hover.** Every value the talk needs is printed on the chart or appears on a click step.
 - Frozen (pretrained) shares are hatched in the solver colour.
 
@@ -154,14 +156,13 @@ panel, no tab and no key for it.
 - **Conclusions:** all findings gathered under "what we can say" and "what we cannot say".
 
 ### 4.1 Draft entries *(to be confirmed, unchanged from v0.1)*
-- **I.1** *TrS* converges within ~50 iterations; *TrP* is still short after 450.
-- **I.2** *TrS* reduces the gain to rank 1 at every inflation size.
-- **I.3** Low-dimensional controllers are less affected by measurement noise. (struck: the gap
+- **I.1** With and without the true model, S-PI reduces the gain to rank 1 (*TrS*, *IdS*). (v0.4; the *TrS* convergence moved to the backup)
+- **I.2** Without a model, the identification-based solvers come close to the optimum; the model-free
+  ones need more iterations and perform worse.
+- **I.3** Low-dimensional controllers are less affected by measurement noise. (replaced: the gap
   comes from the part of $\tilde K_0$ that full-rank PG cannot remove; revisited in II as an
   insignificant *StE* tendency; not observed in III)
-- **I.4** Without a model, the identification-based solvers come close to the optimum; the model-free
-  ones need more iterations and perform worse.
-- **I.5** Low degradation under control noise can mean a barely acting controller (*MfS*).
+- **I.4** Low degradation under control noise can mean a barely acting controller (*MfS*).
 - **II.1** A low-dimensional latent state neither improves nor hurts performance (*OrB* ≈ *FcE*).
 - **II.2** *StE* performs similarly to the large controllers with > 90 % fewer parameters.
 - **II.3** Under control noise, more trainable parameters keep the controller slightly more robust. (tendency)
@@ -246,18 +247,19 @@ Order follows `structure.md` (initial, will be refined). Time budget: **6 / 8 / 
 | III · Perception | Ch. 5 | 5 min | Scaling to *pixel* (brief: what we took from it); the camera environment (true motion vs. what the agent sees); encoder quality ($R^2$ of the latents); noise results with screen exits; recap |
 | Conclusions | Ch. 6 | 4 min | Final logbook: what we can and cannot say; what we would do differently now; improvements and future experiments |
 
-Speaker notes are written in English, in the thesis wording.
+Speaker notes are written in English, in the thesis wording, as short bullet points (one list per scene in
+`js/notes.js`, keyed by scene; a line starting with "Click" marks what the next click brings).
 
-### 8.1 Scene outline *(draft v2; steps in brackets)*
+### 8.1 Scene outline *(v0.4, 2026-12-06; steps in brackets)*
 
 | Part | Scenes |
 | --- | --- |
-| Basics | Title · Motivation [→ research question] · Double integrator and LQR [system → cost → K*] · Modified loop [lift and projection → sizes] · Noise channels [four entry points] · Noise intensities (κ ladder) · Scripted simulation [clean → *standard* → *divergent*] · Our choices, on the loop [Q̃, R̃ → x₀ box → K̃₀] · Metrics [S → κ → ΔĴ/Ĵ*] |
-| I | Zoom into the controller: solver map [by column] · Convergence [TrP → TrS] · Rank 1: policy size [→ suboptimality] · True model under noise [measurement → control] · Without the model [identified → model-free] · Barely acting controller [boxes → trajectories] · Frozen part of K̃₀ [equation → numbers] · Findings I |
-| II | PPO (actor and critic on the loop) · Architectures [one per click] · Parameters [total → trained by PPO → "> 90 % fewer"] · Results without noise [by size] · Control noise [κ → absolute] · Measurement noise · Findings II |
-| III | *Pixel* inflation · Camera replay [FcE → PVE] · Results [suboptimality → probe R²] · Noise and screen exits [measurement → parametric] · Replay under noise [clean frame → noisy frame] · Findings III |
+| Basics | Title · Motivation [both bars → headline → research question] · LQR [system and feedback → Kalman (1960) → cost → computed from A, B, Q, R] · Low-dimensional dynamics [one bow-tie: nature → self-driving car] · Double integrator [rail → model] · Inflated loop [loop → lift and projection, schematic, no size, no annotation] · Agenda [vertical line with one dot per part] · Noise channels [four entry points] · Noise intensities (κ ladder) · Cost weights [on the loop → three-row derivation of the cost] · Metrics [S → \|K\| → κ → ΔĴ/Ĵ*] |
+| I | Solver map [by column → true-model column dimmed] · Without the model [policy size → identified → model-free] · Measurement noise [IdS vs IdP → hypothesis] · Barely acting controller [κ boxes → rail and control input] · Multiplicative control noise [κ chart left, formula right] · Hypothesis again · Frozen part [K̃₀ and the range → clean observations → noisy observation → numbers] · Findings I |
+| II | PPO (deterministic actor on the loop) · Architectures [all at once] · Parameters [total → trained → "> 90 % fewer"] · Results without noise (*large*) · Control noise [κ → absolute] · Measurement noise · Findings II |
+| III | *Pixel* inflation · Camera environment [loop → setup] · PVE architecture · Results · PVE on the clean loop (replay) · What the latent states encode [position → velocity → control] · Encoding overview (grouped by controller, p / ṗ / p̈) · Noise and screen exits [measurement → parametric] · FcE under measurement noise [clean → *standard* → *divergent*, earlier runs faint, agent view] · Findings III |
 | Conclusions | All findings: can say / cannot say · Done differently [→ future experiments] · Closing |
-| Backup | Proof [lemma → cost under noise] · σ table · protocol and PPO setup · thrusters [ring → effectiveness → allocation → calibration → waste] · extractor assumptions · N4SID [steps → settings] · further scripted simulations (still open: sweeps, remaining noise channels) |
+| Backup | With the true model [convergence → rank 1 by size → noise] · LQR and setup details [K* → x₀ and K̃₀] · Frozen part in formulas [three steps → proof → cost] · σ table · protocol and PPO details (activations) · thrusters · extractor assumptions · N4SID · simulations [K* under measurement noise → other channels] |
 
 ---
 
@@ -280,13 +282,16 @@ Speaker notes are written in English, in the thesis wording.
   writes compact JSON to `presentation/data/`. Every exported number is cross-checked against the
   tables in `thesis/generated/`.
 - **Running:** a local static server (`python -m http.server` from `presentation/`).
-- **PDF fallback:** screenshots of every scene's end state.
+- **PDF export:** `node tools/export_pdf.mjs [out.pdf] [--main]` prints every beat with content of its own
+  in its end state as a vector page (last beat of each scene, plus beats whose headline or annotation is replaced
+  rather than continued; `pdf: true/false` on a beat overrides). Output: `export/defense.pdf`, `--main` without backup.
 
 Layout:
 
 ```
 presentation/
 ├── specs.md            this file
+├── START.md            how to start the deck and the presenter view
 ├── structure.md        content order (initial)
 ├── index.html          the deck (v2)
 ├── presenter.html      presenter view
@@ -326,7 +331,7 @@ Likely questions, each with a backup slide:
 3. Findings entries and the "can say / cannot say" lists (§4.1). -> drafted, to be confirmed
 4. Backup: hyperparameter sweeps and the remaining noise channels are not built yet (proof, thrusters,
    extractor assumptions and N4SID were added on 2026-11-14).
-5. PDF fallback is not built yet.
+5. ~~PDF fallback is not built yet.~~ Built 2026-11-22 (`tools/export_pdf.mjs`, §9).
 6. ~~Delete the v1 files once they are no longer needed.~~ Done 2026-11-21.
 
 ---
@@ -378,3 +383,47 @@ Likely questions, each with a backup slide:
 - Backup: overview with panels per topic, opened by mouse (§7).
 - The backup simulations match the main one: same annotation, no "illustrative" chip.
 - Test protocol reference corrected to Sec. 2.3.3 (was 2.4).
+
+### 12.4 Restructure after the supervisor meeting (2026-12-06)
+
+- **Audience:** one examiner has no control-theory background. LQR is introduced on its own scene right after
+  the research question: the cost stays, the formula for \(K^{*}\) moves to the backup, and the scene says in words
+  that LQR is widely used and how it works. Every main scene must carry one message; otherwise it goes to the backup.
+- **Order after the research question:** LQR → low-dimensional dynamics (body and camera bow-tie) → double integrator
+  (widely studied, lets us understand the system) → inflated loop (one schematic beat, no size numbers) → agenda
+  (LQR, RL, visual RL) → noise.
+- **Motivation:** both neuron bars appear together; the headline follows on the next click.
+- **Inflation sizes:** *small* and *medium* no longer appear in the main talk (only *large* and *pixel*).
+- **Cost weights:** with \(\tilde Q = I\) and \(\tilde R = I\), the stage cost is the squared L2 norm of the noise-free
+  observation and of the applied control. Initial states and \(\tilde K_0\) move to the backup ("LQR and setup details").
+- **Metrics:** the policy size \(\lvert K \rvert\) (thesis Def. "Policy size") joins the metrics scene.
+- **Part I** starts from the identified model; the *TrP*/*TrS* results move to a backup topic, and the talk states that
+  they show the same trends. The hypothesis is raised on *IdS* vs *IdP* under measurement noise.
+- **Barely acting controller:** the stored clean-loop trajectories (seed 836, *large*) as a rail with the mass and the
+  control input underneath (*MfS*, then *IdD*), with the multiplicative control-noise formula as the annotation.
+- **Frozen part:** formulas to the backup; the main scene shows the observation space as a plane, the range of the lift
+  as a line, clean observations on it and a noisy one leaving it, then the \(\lVert \tilde K P_\perp \rVert_F\) bars.
+- **PPO:** the actor on the loop is deterministic (\(v_k = \pi_\theta(y_k)\)), also in the camera loop; all architectures
+  appear at once; the activations are listed in the backup (PPO details).
+- **Part III:** a PVE architecture scene; the clean replay of *PVE* stays to show that it barely acts; the probe gets
+  two scenes (optimal control alone, then position / velocity / control per architecture); the noise replay is *FcE*
+  on the clean loop, at *standard* and at *divergent*, always with what the agent sees.
+- The scripted simulation of \(K^{*}\) under measurement noise moves to the backup simulations.
+
+### 12.5 Text reduction (2026-12-06)
+
+- LQR scene: four rows without explanation lines (system, "Widely used since Kalman (1960)", cost,
+  "Optimal gain can be computed from A, B, Q, R directly").
+- Bow-tie: headline "Underlying system dynamics are often low-dimensional"; one row whose labels switch from
+  nature (internal state, synergies) to a self-driving car (high-dimensional image, dynamics, many actuators).
+- Headlines reduced to labels: "The double integrator", "*IdS* reduces the gain rank to 1"; the cost-weights scene keeps
+  its headline and shows the derivation over three rows instead of an explanation line.
+- No explanation lines under the policy size or the inflated loop; the faded true-model column carries no text.
+- The control-noise formula sits on its own scene next to the κ chart; the replay of *MfS*/*IdD* names only the
+  clean loop, *large* inflation and the seed.
+- Probe: position, velocity and control as single charts, then one chart grouped by controller.
+- FcE replay: the earlier runs stay as faint lines (clean loop in `--tuhh-ink`, *standard* in `--deep`, *divergent* in `--buoy`).
+- Headlines (2026-12-06, later): "What we will look at today" (agenda), "The effect of multiplicative noise",
+  "The effect, shown by our data" (frozen-part bars), "*FcE* and *PVE* encode all, yet *PVE* performs far worse".
+- The bow-tie labels hand over column by column (old label lifts out, new one rises in), and the trapezoids reshape.
+- The *PVE* replay follows the camera results ("*FcE* stays unbeaten").

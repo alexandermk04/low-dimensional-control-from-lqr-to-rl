@@ -1,15 +1,20 @@
 // Scripted simulation of the double integrator (specs.md §6): planned, repeatable runs from the
-// same initial state and with fixed noise draws, drawn as the mass on its rail and its position
-// over time. Illustrative (one episode, base inflation), not a stored run.
-// State: { id, runs: [{ id, label, color, K, channel, level }] }  The last run is the one that plays.
+// same initial state and with fixed noise draws, drawn as the mass on its rail and a signal over time.
+// A run is either simulated here (base inflation, illustrative) or replays a stored trajectory.
+// State: {
+//   id, runs: [{ id, label, color, K, channel, level }        simulated: the position is plotted
+//             | { id, label, color, pos, trace, dt }],        stored: the mass follows pos, the plot shows trace
+//   y: { domain, ticks, label },  seconds, reach                optional axis, duration and rail half-width
+// }  The last run is the one that plays; earlier ones stay faint.
 
 import { presence } from "../stage.js";
 import { layer } from "./util.js";
 import { simulate, rng } from "../sandbox.js";
 
 const gsap = window.gsap, d3 = window.d3;
-const X0 = [8, 0], SECONDS = 10, PLAY = 4.5;
-const F = { x0: 317, x1: 1650, y0: 430, y1: 880 }, RAIL = 330;
+const X0 = [8, 0], PLAY = 4.5;
+const F = { x0: 317, x1: 1650, y0: 430, y1: 880 }, RAIL = 300;
+const POSITION = { domain: [-4, 10], ticks: [-4, 0, 4, 8], label: "Position <tspan font-style=\"italic\">p</tspan>" };
 
 export function simActor(root, consts) {
   const el = layer(root, "sim plot", `
@@ -21,30 +26,11 @@ export function simActor(root, consts) {
     <g data-id="labels"></g>
     <circle data-id="mass" r="17"/>`);
   const q = (id) => el.querySelector(`[data-id="${id}"]`);
-  const n = Math.round(SECONDS / consts.h);
   const c = { h: consts.h, T: consts.T };
   const r = rng(836);
   const noise = { m: Float64Array.from({ length: 2 * c.T }, r.normal), c: Float64Array.from({ length: c.T }, r.normal),
     p: Float64Array.from({ length: 6 * c.T }, r.normal) };
-  const y = d3.scaleLinear().domain([-4, 10]).range([F.y1, F.y0]);
-  const t = d3.scaleLinear().domain([0, SECONDS]).range([F.x0, F.x1]);
-  // The rail is centred on the origin, where the controller brings the mass to rest.
-  const REACH = 10, rail = d3.scaleLinear().domain([-REACH, REACH]).range([F.x0, F.x1]);
-  q("axes").innerHTML = [-4, 0, 4, 8].map((v) => `<line class="${v ? "grid" : "base"}" x1="${F.x0 - 17}" x2="${F.x1 + 7}" y1="${y(v)}" y2="${y(v)}"/>
-    <text x="${F.x0 - 41}" y="${y(v) + 8}" text-anchor="end">${v}</text>`).join("") +
-    [-8, -4, 4, 8].map((v) => `<line class="grid" x1="${rail(v)}" x2="${rail(v)}" y1="${RAIL - 9}" y2="${RAIL + 9}"/>`).join("") +
-    `<line class="base" x1="${rail(0)}" x2="${rail(0)}" y1="${RAIL - 20}" y2="${RAIL + 20}"/>
-     <text class="xtick" x="${rail(0)}" y="${RAIL + 52}" text-anchor="middle">0</text>` +
-    [0, 2, 4, 6, 8, 10].map((s) => `<text class="xtick" x="${t(s)}" y="${F.y1 + 40}" text-anchor="middle">${s} s</text>`).join("");
   let id = null, tween = null;
-
-  function run(spec) {
-    const sigma = spec.channel ? consts.sigma[spec.channel][spec.level] : 0;
-    const out = simulate(c, spec.K, X0, noise, spec.channel, sigma);
-    const pos = Array.from(out.pos.slice(0, n));
-    const d = d3.line().x((_, k) => t(k * c.h)).y((v) => y(Math.max(-6, Math.min(12, v))))(pos);
-    return { pos, d };
-  }
 
   return {
     to(state, ctx) {
@@ -52,7 +38,33 @@ export function simActor(root, consts) {
       if (!state || state.id === id && ctx.animate) return;
       id = state.id;
       tween?.kill();
-      const runs = state.runs.map((s) => ({ ...s, ...run(s) }));
+      const Y = state.y || POSITION, seconds = state.seconds ?? 10, reach = state.reach ?? 10;
+      const y = d3.scaleLinear().domain(Y.domain).range([F.y1, F.y0]);
+      const t = d3.scaleLinear().domain([0, seconds]).range([F.x0, F.x1]);
+      // The rail is centred on the origin, where the controller brings the mass to rest.
+      const rail = d3.scaleLinear().domain([-reach, reach]).range([F.x0, F.x1]);
+      const railTicks = [-0.8, -0.4, 0.4, 0.8].map((f) => f * reach);
+      q("axes").innerHTML = Y.ticks.map((v) => `<line class="${v ? "grid" : "base"}" x1="${F.x0 - 17}" x2="${F.x1 + 7}" y1="${y(v)}" y2="${y(v)}"/>
+        <text x="${F.x0 - 41}" y="${y(v) + 8}" text-anchor="end">${String(v).replace("-", "−")}</text>`).join("") +
+        `<text class="plot-title" x="${F.x0 - 100}" y="${F.y0 - 34}">${Y.label}</text>` +
+        railTicks.map((v) => `<line class="grid" x1="${rail(v)}" x2="${rail(v)}" y1="${RAIL - 9}" y2="${RAIL + 9}"/>`).join("") +
+        `<line class="base" x1="${rail(0)}" x2="${rail(0)}" y1="${RAIL - 20}" y2="${RAIL + 20}"/>
+         <text class="xtick" x="${rail(0)}" y="${RAIL + 52}" text-anchor="middle">0</text>` +
+        d3.range(0, seconds + 1e-9, 2).map((s) => `<text class="xtick" x="${t(s)}" y="${F.y1 + 40}" text-anchor="middle">${s} s</text>`).join("");
+
+      const runs = state.runs.map((spec) => {
+        let pos, trace, dt;
+        if (spec.pos) ({ pos, trace, dt } = spec);
+        else {
+          const sigma = spec.channel ? consts.sigma[spec.channel][spec.level] : 0;
+          pos = Array.from(simulate(c, spec.K, X0, noise, spec.channel, sigma).pos);
+          trace = pos; dt = c.h;
+        }
+        const n = Math.min(pos.length, Math.round(seconds / dt) + 1);
+        const lo = Y.domain[0] - 2, hi = Y.domain[1] + 2;
+        const d = d3.line().x((_, k) => t(k * dt)).y((v) => y(Math.max(lo, Math.min(hi, v))))(trace.slice(0, n));
+        return { ...spec, pos, n, d };
+      });
       const last = runs[runs.length - 1];
       q("old").innerHTML = runs.slice(0, -1).map((s) => `<path class="line" stroke="${s.color}" opacity=".35" d="${s.d}"/>`).join("");
       q("now").innerHTML = `<path class="line" stroke="${last.color}" d="${last.d}"/>`;
@@ -61,8 +73,8 @@ export function simActor(root, consts) {
       const mass = q("mass"), clip = q("clip");
       mass.setAttribute("fill", last.color);
       const at = (p) => {
-        const k = Math.min(n - 1, Math.round(p * (n - 1)));
-        mass.setAttribute("cx", rail(Math.max(-REACH, Math.min(REACH, last.pos[k]))));
+        const k = Math.min(last.n - 1, Math.round(p * (last.n - 1)));
+        mass.setAttribute("cx", rail(Math.max(-reach, Math.min(reach, last.pos[k]))));
         mass.setAttribute("cy", RAIL);
         clip.setAttribute("width", (F.x1 - F.x0) * p + 4);
       };
@@ -70,7 +82,7 @@ export function simActor(root, consts) {
       // Stepping back shows the finished run instead of playing it again.
       const play = ctx.animate && ctx.dir > 0;
       at(play ? 0 : 1);
-      if (play) tween = gsap.to(prog, { p: 1, duration: PLAY, delay: 0.8, ease: "none", onUpdate: () => at(prog.p) });
+      if (play) tween = gsap.to(prog, { p: 1, duration: state.play ?? PLAY, delay: 0.8, ease: "none", onUpdate: () => at(prog.p) });
     },
   };
 }
