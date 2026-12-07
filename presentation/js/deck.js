@@ -24,6 +24,9 @@ import { agendaActor } from "./actors/agenda.js";
 import { rangeActor } from "./actors/range.js";
 import { pveActor } from "./actors/pve.js";
 import { asideActor } from "./actors/aside.js";
+import { walkersActor } from "./actors/walkers.js";
+import { flowActor } from "./actors/flow.js";
+import { clipActor } from "./actors/clip.js";
 import { checkRender } from "./camera.js";
 
 const R = String.raw;
@@ -36,7 +39,7 @@ const DATA = ["constants", "lqr_true", "lqr_identified", "lqr_true_noise", "lqr_
 const PART_NAMES = { B: "Basics", I: "Part I · LQR Solvers", II: "Part II · Reinforcement Learning",
   III: "Part III · Perception", C: "Conclusions", X: "Backup" };
 const LEVELS = ["none", "weak", "standard", "strong", "divergent"];
-const INK = "#0B2A3F", DEEP = "#1D5C8A", BUOY = "#F2A33A", TUHH = "#00A9BA", TUHH_INK = "#00768A";
+const INK = "#0B2A3F", DEEP = "#1D5C8A", BUOY = "#F2A33A", TUHH_INK = "#00768A";
 const RQ = "How does enforcing low-dimensional structures in controllers for embodied agents affect their performance and robustness to noise?";
 
 async function main() {
@@ -64,6 +67,10 @@ async function main() {
     range: rangeActor(world),
     pve: pveActor(world),
     aside: asideActor(world, math),
+    walkers: walkersActor(world),
+    flow: flowActor(world, math),
+    flow2: flowActor(world, math),
+    clip: clipActor(world, math),
   };
 
   // --- helpers ----------------------------------------------------------------------------------
@@ -97,14 +104,18 @@ async function main() {
   beat({ actors: { title: {} } });
 
   start("B", "Motivation", "motivation");
-  const neurons = [
-    { id: "fly", color: TUHH, value: 167000, label: "fruit fly", text: "167,000" },
-    { id: "human", color: DEEP, value: 86e9, label: "human brain", text: "86 billion" }];
-  const brains = { plot: { frame: { x0: 560, x1: 1360 }, y: { kind: "log", domain: [1e3, 1e12], ticks: [1e3, 1e6, 1e9, 1e12], label: "Number of neurons" },
-    slots: 2, marks: neurons } };
-  beat({ actors: brains });
-  beat({ headline: "Size alone does not define a controller's abilities", actors: brains });
-  // The bars clear before the question rises, so the tall bar never runs through the text.
+  // McGeer's passive walker (thesis Sec. 2.4), then, one click later, a humanoid falling at its debut. Media in assets/motivation/.
+  const walkerItems = [
+    { id: "walker", kind: "image", src: "assets/motivation/passive-walker.gif", name: "Passive dynamic walker (McGeer)", year: "1990",
+      credit: "Animation: Stpedraz, Wikimedia Commons, CC BY-SA 4.0" },
+    { id: "aidol", kind: "video", src: "assets/motivation/humanoid-fall.mp4", name: "AIdol by Idol, Moscow", year: "2025",
+      credit: "Video: The Associated Press, footage Moscow News Agency, 11 Nov. 2025" },
+  ];
+  const walkers = (shown) => ({ walkers: { items: walkerItems, shown } });
+  beat({ actors: walkers(1) });
+  beat({ actors: walkers(2) });
+  beat({ headline: "Size alone does not define a controller's abilities", actors: walkers(2) });
+  // The cards clear before the question rises, so they never run through the text.
   beat({ headline: "This leads to our research question", transition: "clear", actors: { callout: { kicker: "", html: RQ, cls: "rq" } } });
 
   start("B", "LQR", "lqr", { headline: "LQR gives the optimal linear controller for a linear system" });
@@ -454,7 +465,7 @@ async function main() {
 
   const table = (head, rows) => `<table><tr>${head.map((h) => `<th>${h}</th>`).join("")}</tr>${rows.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join("")}</tr>`).join("")}</table>`;
   /** A backup derivation: one equation per click, smaller than in the talk. */
-  const steps = (id, items) => items.forEach((_, i) => beat({ actors: { list: { ...eq(id, items, i + 1), dense: true } } }));
+  const steps = (id, items, more = {}) => items.forEach((_, i) => beat({ actors: { list: { ...eq(id, items, i + 1), dense: true, ...more } } }));
 
   topic("truemodel", "With the true model", "<i>TrP</i> and <i>TrS</i>: convergence, rank 1 at every size, and noise", "Sec. 3.1");
   {
@@ -511,18 +522,6 @@ async function main() {
   ]);
 
   topic("proof", "Full-rank PG and the frozen part", R`Why the part of \(\tilde K_0\) outside the range of the lift stays fixed, and its cost`, "App. B.2.1");
-  start("X", "The frozen part, in three steps", "frozenSteps", { chip: "App. B",
-    headline: R`The measurement-noise gap comes from the part of \(\tilde K_0\) that <span class='nw'>full-rank</span> PG cannot remove`,
-    annotation: R`\(P_\perp = I - U_1 U_1^\top\) projects onto the directions outside the range of the lift \(U_1\)` });
-  steps("proof", [
-    { html: R`\(y_k = U_1 x_k \ \Rightarrow\ \tilde K_j P_\perp\, y_k = \tilde K_j P_\perp U_1 x_k = 0\)`,
-      reason: R`On the clean loop, this part of the gain never sees a signal, so the gradient never changes it: \(\tilde K_j P_\perp = K_\perp P_\perp\)` },
-    { html: R`\(y_k = U_1 x_k + n^{\mathrm m}_k \ \Rightarrow\ \tilde K_j P_\perp\, y_k = K_\perp P_\perp\, n^{\mathrm m}_k \neq 0\)`,
-      reason: "Measurement noise also points outside the range of the lift, so the frozen part now turns noise into control" },
-    { html: R`\(\mathbb E\big[\lVert K_\perp P_\perp\, n^{\mathrm m}_k \rVert^2\big] = \sigma_{\mathrm m}^2\, \lVert K_\perp P_\perp \rVert_F^2\)`,
-      reason: "This adds to the control cost in every step, and full-rank PG cannot remove it" },
-  ]);
-
   start("X", "Proof, the frozen part", "proofLemma",
     { chip: "App. B.2.1", headline: "Full-rank PG never updates the part of the gain outside the range of the lift" });
   steps("lemma", [
@@ -547,9 +546,24 @@ async function main() {
       reason: R`With \(\tilde R = I\); the cross terms vanish, as \(x_k\) is independent of the zero-mean, isotropic noise` },
     { html: R`\(\hat P_\perp = I - \hat C \hat C^\top \ \Rightarrow\ \tilde K_j \hat P_\perp = \tilde K_0 \hat P_\perp\)`,
       reason: R`The same holds for <i>IdP</i>, with the identified \(\hat C\) in place of \(U_1\) and \(U_2 = I\)` },
-    { html: R`\(\lVert \tilde K_{j+1} P_\perp \rVert_F^2 = \sum_{i=1}^{\bar r} \max\{\chi_i - \eta\lambda, 0\}^2\, \lVert P_\perp \Psi e_i \rVert^2 \le \lVert \tilde K_j P_\perp \rVert_F^2\)`,
-      reason: R`The soft-thresholding of S-PI acts on the whole matrix, so for <i>TrS</i> and <i>IdS</i> this part can only shrink` },
   ]);
+
+  start("X", "Proof, S-PI shrinks the frozen part", "proofShrink",
+    { chip: "App. B.2.1", headline: "S-PI acts on the whole gain, so the frozen part can only shrink" });
+  steps("shrink", [
+    { html: R`\(G_j = \tilde K_j - \eta \nabla f(\tilde K_j) = \Phi \operatorname{diag}(\chi_1, \dots, \chi_{\bar r})\, \Psi^\top\)`,
+      reason: R`The SVD of the gradient step; \(\Phi\) and \(\Psi\) have orthonormal columns, \(\chi_i \ge 0\)` },
+    { html: R`\(\tilde K_{j+1} = \Phi \operatorname{diag}(s_1, \dots, s_{\bar r})\, \Psi^\top = \sum_{i=1}^{\bar r} s_i\, (\Phi e_i)(\Psi e_i)^\top\)`,
+      reason: R`The proximal step soft-thresholds the singular values, \(s_i = \max\{\chi_i - \eta\lambda, 0\}\); a sum of rank-1 terms` },
+    { html: R`\(\tilde K_{j+1} P_\perp = \sum_{i=1}^{\bar r} s_i\, (\Phi e_i)(P_\perp \Psi e_i)^\top\)`,
+      reason: R`\(P_\perp\) is symmetric, so it moves onto the right singular vectors` },
+    { html: R`\(\lVert \tilde K_{j+1} P_\perp \rVert_F^2 = \sum_{i,l} s_i s_l\, (\Phi e_i)^\top (\Phi e_l)\, (P_\perp \Psi e_l)^\top (P_\perp \Psi e_i) = \sum_{i=1}^{\bar r} s_i^2\, \lVert P_\perp \Psi e_i \rVert^2\)`,
+      reason: R`\(\lVert M \rVert_F^2 = \operatorname{tr}(M^\top M)\); the columns of \(\Phi\) are orthonormal, so only \(i = l\) remains` },
+    { html: R`\(\le \sum_{i=1}^{\bar r} \chi_i^2\, \lVert P_\perp \Psi e_i \rVert^2 = \lVert G_j P_\perp \rVert_F^2\)`,
+      reason: R`\(0 \le s_i \le \chi_i\); the same identity for \(G_j\), without the thresholding` },
+    { html: R`\(= \lVert \tilde K_j P_\perp - \eta \nabla f(\tilde K_j) P_\perp \rVert_F^2 = \lVert \tilde K_j P_\perp \rVert_F^2\)`,
+      reason: R`On the clean training loop, the gradient has no part outside the range of the lift (lemma); <i>IdS</i>: \(\hat P_\perp\)` },
+  ], { compact: true });
   topic("sigma", "Calibrated noise levels", R`The \(\sigma\) of each noise channel at each intensity`, "Tab. A.2");
   start("X", "Calibrated noise levels", "sigma", { chip: "Tab. A.2",
     headline: R`The calibrated \(\sigma\) of each noise channel` });
@@ -557,6 +571,48 @@ async function main() {
   beat({ actors: { list: eq("sigma", [{ html: table(["Channel", ...LEVELS.slice(1).map((l) => `<i>${l}</i>`)],
     [[R`\(\kappa_\ell\)`, ...LEVELS.slice(1).map((l) => D.constants.kappa_targets[l])],
       ...["measurement", "control", "parametric", "disturbance"].map((ch) => [ch, ...LEVELS.slice(1).map((l) => sg[ch][l])])]) }]) } });
+
+  topic("ppo", "PPO", "Where it is used, actor and critic, and the clipped objective", "Sec. 4.1.1");
+  {
+    start("X", "Where PPO is used", "ppoUse", { chip: "Sec. 4.1.1",
+      headline: "PPO is one of the most used RL algorithms in robotics" });
+    const card = (x, title, html, cap) => ({ id: title, x, y: 560, w: 500, h: 260, cap,
+      html: `<b>${title}</b><span class="sub">${html}</span>` });
+    beat({ annotation: "Proximal Policy Optimization, Schulman et al. (2017)", actors: { flow: { id: "ppo-use", nodes: [
+      card(380, "Legged robots", "ANYmal learns to walk in minutes in simulation, then on the real robot", "Rudin et al. (2022)"),
+      card(960, "Dexterous hands", "A robot hand learns to turn a cube in its fingers, trained only in simulation", "OpenAI, Andrychowicz et al. (2020)"),
+      card(1540, "Drone racing", "Swift beats human world champions in first-person-view drone racing", "Kaufmann et al. (2023)"),
+    ] } } });
+
+    start("X", "Actor and critic", "ppoAC", { chip: "Sec. 4.1.1", headline: "PPO trains an actor, guided by a critic" });
+    const box = (id, x, y, w, title, html, at) => ({ id, x, y, w, h: 140, at, html: `<b>${title}</b><div>${html}</div>` });
+    const nodes = [
+      box("env", 960, 400, 520, "Environment", `<span class="sub">the inflated loop</span>`, 1),
+      box("actor", 460, 760, 600, "Actor", R`\(\pi_\theta(v_k \mid y_k) = \mathcal N\big(\mu_\theta(y_k), \operatorname{diag}(\sigma^2)\big)\)`, 1),
+      box("critic", 1460, 760, 440, "Critic", R`\(V_\phi(y_k)\)`, 2),
+    ];
+    const edges = [
+      { d: "M700,380 H330 V683", at: 1, labels: [{ html: R`observation \(y_k\)`, x: 310, y: 540, ax: -100 }] },
+      { d: "M560,690 V430 H692", at: 1, labels: [{ html: R`action \(v_k\)`, x: 580, y: 540, ax: 0 }] },
+      { d: "M1220,400 H1460 V683", at: 2, labels: [{ html: R`\(y_k\), reward \(r_k\)`, x: 1480, y: 540, ax: 0 }] },
+      { d: "M1240,760 H768", at: 3, labels: [{ html: R`advantage \(\hat A_k\)`, x: 1000, y: 726 },
+        { html: R`\(\hat A_k \approx r_k + \gamma V_\phi(y_{k+1}) - V_\phi(y_k)\)`, x: 1000, y: 800 }] },
+    ];
+    [
+      R`Training samples \(v_k\), with \(\sigma\) learned from \(e^{-2}\) on; the tests use the mean \(\mu_\theta(y_k)\)`,
+      R`The critic learns the expected discounted return from \(y_k\) on, with \(\gamma = 0.999\)`,
+      R`\(\hat A_k > 0\): better than the critic expected, so the actor makes \(v_k\) more likely`,
+    ].forEach((annotation, i) => beat({ annotation, actors: { flow: { id: "ppo-ac", nodes, edges, shown: i + 1 } } }));
+
+    start("X", "The clipped objective", "ppoClip", { chip: "Eq. (4.1)",
+      headline: "PPO keeps each update close to the policy that collected the data" });
+    const html = R`\(r_k(\theta) = \dfrac{\pi_\theta(v_k \mid y_k)}{\pi_{\theta_{\mathrm{old}}}(v_k \mid y_k)}, \qquad L^{\mathrm{CLIP}}(\theta) = \hat{\mathbb E}_k\Big[\min\big\{ r_k(\theta) \hat A_k,\ \operatorname{clip}\big(r_k(\theta), 1 - \varepsilon, 1 + \varepsilon\big) \hat A_k \big\}\Big]\)`;
+    [
+      "The same 2,048 steps are reused for up to 10 epochs of updates",
+      R`On the flat part the gradient vanishes, so the update stops there; \(\varepsilon = 0.2\)`,
+      "The update also stops early once the KL divergence to the old policy exceeds 0.03",
+    ].forEach((annotation, i) => beat({ annotation, actors: { clip: { html, shown: i } } }));
+  }
 
   topic("setup", "Test protocol and PPO details", "Seeds, test episodes, unstable runs, the PPO training budget and the activations", "Sec. 2.3.3, 4.1, A.5");
   start("X", "Protocol and PPO setup", "protocol", { chip: "Sec. 2.3.3, 4.1", headline: "Test protocol and PPO training setup" });
@@ -617,42 +673,72 @@ async function main() {
   assumptions.forEach((_, i) => beat({ actors: { list: { id: "assume", kind: "findings", dense: true, items: assumptions, shown: i + 1 } } }));
 
   topic("n4sid", "N4SID", "How the model is identified from one trajectory, and the settings per inflation size", "Sec. 3.2.1");
-  start("X", "N4SID", "n4sid",
-    { chip: "Sec. 3.2.1", headline: "How N4SID identifies the model from one trajectory" });
-  steps("n4sid", [
+  start("X", "N4SID", "n4sid", { chip: "Sec. 3.2.1" });
+  beat({ headline: "N4SID identifies the model from one excited trajectory", actors: { list: { ...eq("n4sid-data", [
     { html: R`\(v_k = -\tilde K_0 y_k + \sigma_{\mathrm e} w_k,\quad w_k \sim \mathcal N(0, I_{d_{\mathrm{out}}}),\quad k = 0, \dots, T - 1\)`,
-      reason: R`One trajectory under the initial gain, with an excitation of \(\sigma_{\mathrm e} = 1\) on top` },
-    { html: R`\(\mathcal O_h = Y_f \big/_{V_f} \begin{bmatrix} V_p \\ Y_p \end{bmatrix} = \Gamma_h \hat X\)`,
-      reason: R`Future outputs projected onto past and future inputs and past outputs; block Hankel matrices with \(h\) block rows` },
-    { html: R`\(\mathcal O_h \overset{\mathrm{SVD}}{=} U S V^\top:\quad \hat n = \#\{\, s_i \ge 10^{-3} s_1 \,\},\quad \hat n \le \min(10, h)\)`,
-      reason: R`The singular values give the order; \(\Gamma_h = U_{\hat n} S_{\hat n}^{1/2}\) and the state sequence \(\hat X\) follow` },
-    { html: R`\(\begin{bmatrix} \hat X_{k+1} \\ Y_k \end{bmatrix} \approx \begin{bmatrix} A_{\mathrm{id}} & B_{\mathrm{id}} \\ C_{\mathrm{id}} & 0 \end{bmatrix} \begin{bmatrix} \hat X_k \\ V_k \end{bmatrix}\)`,
-      reason: "Least squares on the estimated state sequence gives the system matrices" },
+      reason: R`One trajectory under the initial gain, with an excitation of \(\sigma_{\mathrm e} = 1\) on top` }]), dense: true } } });
+  {
+    const node = (id, x, w, title, html, cap, at, cls = "") => ({ id, x, y: 560, w, h: 200, title, html: `<div>${html}</div>`, cap, at, cls });
+    const nodes = [
+      node("data", 230, 270, "Data", R`\(y_k,\ v_k\)<br>\(k < T\)`, "The measured outputs and inputs", 1),
+      node("hankel", 625, 340, "Hankel matrices", R`\(\underbrace{\begin{bmatrix} V_p \\ Y_p \end{bmatrix}}_{\text{past}} \quad \underbrace{\begin{bmatrix} V_f \\ Y_f \end{bmatrix}}_{\text{future}}\)`,
+        R`Windows of \(h\) steps, stacked side by side`, 1),
+      node("states", 1065, 360, "Projection and SVD", R`\(Y_f \big/_{V_f} \begin{bmatrix} V_p \\ Y_p \end{bmatrix} = \Gamma_h \hat X\)`,
+        R`What the past tells about the future is the state: the SVD gives its order \(\hat n\) and the sequence \(\hat X\)`, 2),
+      node("ls", 1555, 520, "Least squares", R`\(\begin{bmatrix} \hat X_{k+1} \\ Y_k \end{bmatrix} \approx \begin{bmatrix} A_{\mathrm{id}} & B_{\mathrm{id}} \\ C_{\mathrm{id}} & 0 \end{bmatrix} \begin{bmatrix} \hat X_k \\ V_k \end{bmatrix}\)`,
+        R`With the states known, the system matrices follow from one linear fit`, 3, "key"),
+    ];
+    const arrow = (x0, x1, at) => ({ d: `M${x0},560 H${x1 - 8}`, at });
+    const edges = [arrow(365, 455, 1), arrow(795, 885, 2), arrow(1245, 1295, 3)];
+    const flowBeat = (shown) => beat({ headline: "It estimates the states first, then fits the matrices by least squares",
+      actors: { flow: { id: "n4sid", nodes, edges, shown } } });
+    flowBeat(1);
+    // How the windows are stacked, drawn for h = 2: the trajectory as a strip, each column of the Hankel matrix one window.
+    const H = 2, cell = (id, x, y, html, at, cls = "") => ({ id, x, y, w: 110, h: 56, html: `\\(${html}\\)`, at, cls: `cell ${cls}` });
+    const sx = (k) => 330 + 116 * k, cx = (j) => 560 + 120 * j, ry = [520, 586, 680, 746];
+    const strip = [...Array(8).keys()].map((k) => cell(`s${k}`, sx(k), 330, `y_{${k}}`, 1))
+      .concat([cell("sdots", sx(8), 330, R`\cdots`, 1, "bare"), cell("slast", sx(9), 330, "y_{T-1}", 1)]);
+    const col = (j, at) => ry.map((y, r) => cell(`c${j}-${r}`, cx(j), y, `y_{${j + r}}`, at, j < 2 ? "hl" : ""));
+    const lastCol = ry.map((y, r) => cell(`cl-${r}`, cx(5), y, ["y_{T-4}", "y_{T-3}", "y_{T-2}", "y_{T-1}"][r], 3));
+    const window = (j) => {
+      const x0 = sx(j) - 63, x1 = sx(j + 2 * H - 1) + 63, mid = (x0 + x1) / 2;
+      return [{ d: `M${x0},294 H${x1} V366 H${x0} Z`, at: j + 1, until: j + 1, arrow: false, cls: "window" },
+        { d: `M${mid},370 V420 H${cx(j)} V${ry[0] - 34}`, at: j + 1, until: j + 1 }];
+    };
+    const hankel = {
+      id: "hankel",
+      nodes: [...strip, ...col(0, 1), ...col(1, 2), ...col(2, 3), ...col(3, 3),
+        ...ry.map((y, r) => cell(`cd-${r}`, cx(4), y, R`\cdots`, 3, "bare")), ...lastCol],
+      edges: [...window(0), ...window(1),
+        { d: `M${cx(0) - 70},633 H${cx(5) + 70}`, at: 3, arrow: false, cls: "divider" },
+        { d: `M${cx(0) - 62},488 h-12 V778 h12`, at: 3, arrow: false },
+        { d: `M${cx(5) + 62},488 h12 V778 h-12`, at: 3, arrow: false,
+          labels: [{ html: R`past \(Y_p\)`, x: cx(5) + 100, y: 553, ax: 0 }, { html: R`future \(Y_f\)`, x: cx(5) + 100, y: 713, ax: 0 },
+            { html: R`\(T - 2h + 1\) columns`, x: (cx(0) + cx(5)) / 2, y: 830 }] }],
+    };
+    [
+      R`Each column holds one window of \(2h\) consecutive outputs, drawn for \(h = 2\)`,
+      "The next column starts one step later",
+      R`The upper \(h\) block rows are the past, the lower \(h\) the future; \(V_p\), \(V_f\) likewise from \(v_k\)`,
+    ].forEach((annotation, i) => beat({ headline: "The Hankel matrices stack shifted windows of the trajectory",
+      annotation, actors: { flow2: { ...hankel, shown: i + 1 } } }));
+    flowBeat(2);
+    flowBeat(3);
+  }
+  beat({ headline: "The identified matrices are unique only up to a change of basis", actors: { list: { ...eq("n4sid-basis", [
     { html: R`\(C_{\mathrm{id}} = \hat C \Theta:\quad \hat A = \Theta A_{\mathrm{id}} \Theta^{-1},\quad \hat B = \Theta B_{\mathrm{id}},\quad \hat C = C_{\mathrm{id}} \Theta^{-1}\)`,
-      reason: R`Unique only up to a similarity transformation; the QR basis makes \(\hat C\) orthonormal, so \(\hat C^\top\) is its pseudoinverse` },
-  ]);
+      reason: R`The QR basis makes \(\hat C\) orthonormal, so \(\hat C^\top\) is its pseudoinverse` }]), dense: true } } });
   beat({ chip: "Tab. 3.2", headline: "The N4SID settings per inflation size", actors: { list: eq("n4sid-settings", [{
     html: table(["Inflation size", R`Trajectory length \(T\)`, R`Hankel horizon \(h\)`],
       [["<i>base</i>", "500", "5"], ["<i>small</i>", "500", "5"], ["<i>medium</i>", "500", "5"], ["<i>large</i>", "2,000", "5"]]),
     reason: R`Chosen from the sweep in App. C.4; excitation \(\sigma_{\mathrm e} = 1\), order cutoff \(10^{-3}\), maximum order 10` }]) } });
 
-  topic("sims", "Simulations", "The optimal gain under each noise channel", "Sec. 2.3.1");
-  const K = D.constants.K_star;
-  const runs = [
-    { id: "clean", label: "clean loop", color: INK, K },
-    { id: "std", label: "standard", color: DEEP, K, channel: "measurement", level: "standard" },
-    { id: "div", label: "divergent", color: BUOY, K, channel: "measurement", level: "divergent" },
-  ];
-  start("X", "The optimal gain under measurement noise", "kstarSim", { headline: "The optimal gain under measurement noise",
-    annotation: "<i>base</i> inflation" });
-  runs.forEach((r, i) => beat({ actors: { sim: { id: `kstar-${r.id}`, runs: runs.slice(0, i + 1) } } }));
-
-  start("X", "Further simulations", "moreSims", {
-    headline: "The optimal gain under each noise channel at <i>divergent</i>",
-    annotation: "<i>base</i> inflation" });
-  const more = [["control", "control noise"], ["parametric", "parametric uncertainty"], ["disturbance", "external disturbance"]];
-  // Each channel replaces the last, so every one gets a page in the PDF export (tools/export_pdf.mjs).
-  more.forEach(([channel, label]) => beat({ pdf: true, actors: { sim: { id: `bk-${channel}`, runs: [runs[0], { id: channel, label, color: BUOY, K, channel, level: "divergent" }] } } }));
+  topic("sims", "Simulations", "The optimal gain under a noise channel and intensity of your choice", "Sec. 2.3.1");
+  start("X", "Simulation with a chosen noise", "simPick", { headline: R`The optimal gain \(K^{*}\) under noise, on <i>base</i> inflation` });
+  // Channel and intensity are picked with the mouse; play runs the simulation (actors/sim.js).
+  beat({ actors: { sim: { id: "pick", pick: { K: D.constants.K_star, levels: LEVELS.slice(1),
+    channels: [["measurement", "measurement noise"], ["control", "control noise"], ["parametric", "parametric uncertainty"],
+      ["disturbance", "external disturbance"]] } } } });
 
   topics.forEach((t) => { t.count = beats.filter((b) => b.topic === t.id).length; });
 

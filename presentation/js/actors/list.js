@@ -24,7 +24,7 @@ export function listActor(root, math) {
     const body = state.kind === "columns"
       ? [1, 2].map((c) => `<div class="col">${state.items.map((it, i) => (it.col === c ? row(it, i) : "")).join("")}</div>`).join("")
       : state.items.map(row).join("");
-    el.innerHTML = `<div class="rows ${state.kind}${state.dense ? " dense" : ""}">${body}</div>`;
+    el.innerHTML = `<div class="rows ${state.kind}${state.dense ? " dense" : ""}${state.compact ? " compact" : ""}">${body}</div>`;
     math(el);
     rows = [...el.querySelectorAll(".row")];
     gsap.set(rows, { autoAlpha: 0 });

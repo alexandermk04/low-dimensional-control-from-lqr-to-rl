@@ -4,54 +4,149 @@
 <meta charset="utf-8">
 <title>Presenter view</title>
 <style>
-  body { margin: 0; padding: 28px 36px; font: 22px/1.5 "Helvetica Neue", Arial, sans-serif; background: #0B2A3F; color: #EAF3F6; }
-  header { display: flex; justify-content: space-between; align-items: baseline; color: #8FB0C4; }
-  #clock { font-size: 54px; font-weight: 600; color: #fff; font-variant-numeric: tabular-nums; }
-  h1 { font-size: 30px; line-height: 1.25; margin: 18px 0 8px; }
-  #note { font-size: 26px; line-height: 1.4; margin: 18px 0 28px; padding-left: 1.1em; }
-  #note li { margin: 6px 0; }
-  /* What the next click brings: a marker instead of a bullet. */
-  #note li.click { list-style: none; margin-left: -1.1em; color: #7FE3EE; }
-  #note li.click::before { content: "▸ "; }
-  #next { color: #8FB0C4; border-top: 1px solid #2B4A5F; padding-top: 14px; }
-  kbd { border: 1px solid #456; border-radius: 5px; padding: 0 6px; }
+  /* Presenter view (specs.md §7), laid out for the laptop screen in fullscreen: the current slide on the left,
+     the cues on the right, the pace of the current part along the top. */
+  :root { --bg: #0B2A3F; --panel: #12364F; --line: #2B4A5F; --text: #EAF3F6; --muted: #8FB0C4;
+    --tuhh: #00C1D4; --buoy: #F2A33A; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body { display: grid; grid-template-rows: auto 1fr; gap: 18px; padding: 18px 24px 16px; overflow: hidden;
+    font: 20px/1.4 "Helvetica Neue", Arial, sans-serif; background: var(--bg); color: var(--text);
+    font-variant-numeric: tabular-nums; }
+
+  /* --- top bar: part, its clicks and its time, the full clock ------------------------------------ */
+  header { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 32px; align-items: center; }
+  #part { font-size: 26px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #part small { font-weight: 400; color: var(--muted); font-size: 20px; margin-left: 10px; }
+  .meters { display: grid; grid-template-columns: auto 1fr auto; gap: 4px 14px; align-items: center; margin-top: 10px; }
+  .meters span { color: var(--muted); font-size: 17px; }
+  .meters b { font-size: 22px; font-weight: 600; text-align: right; }
+  .bar { height: 10px; border-radius: 5px; background: var(--line); overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; border-radius: 5px; background: var(--tuhh); transition: width .4s; }
+  .bar.time i { background: #6E93AB; }
+  .bar.time.over i { background: var(--buoy); }
+  #clockbox { text-align: right; }
+  #clock { font-size: 64px; font-weight: 600; line-height: 1; }
+  #clock small { font-size: 26px; color: var(--muted); font-weight: 400; }
+  #pace { font-size: 22px; font-weight: 600; margin-top: 6px; }
+  #pace.behind { color: var(--buoy); } #pace.ahead { color: var(--tuhh); } #pace.ok { color: var(--muted); }
+  #daytime { color: var(--muted); font-size: 17px; }
+
+  /* --- main: slide and cues ------------------------------------------------------------------------ */
+  main { display: grid; grid-template-columns: 67fr 33fr; gap: 26px; min-height: 0; }
+  .left { display: flex; flex-direction: column; gap: 12px; min-height: 0; }
+  #slide { width: 100%; aspect-ratio: 16 / 9; max-height: calc(100% - 70px); border: 0; border-radius: 10px;
+    background: #F5FAFB; pointer-events: none; }
+  #next { color: var(--muted); font-size: 19px; line-height: 1.3; }
+  #next b { color: var(--text); font-weight: 500; }
+  .right { display: flex; flex-direction: column; min-height: 0; }
+  #scene { color: var(--muted); font-size: 18px; margin-bottom: 8px; }
+  #note { list-style: none; margin: 0; padding: 0; }
+  #note li { font-size: 32px; line-height: 1.25; margin: 0 0 18px; padding-left: 30px; position: relative; color: #5F7F93; }
+  #note li::before { content: "•"; position: absolute; left: 4px; }
+  #note li.now { color: var(--text); font-weight: 500; }
+  /* Bullets of later clicks: dim, with the click marker. */
+  #note li.later::before { content: "▸"; }
+  #note li.flag { background: rgba(242, 163, 58, .14); border-radius: 8px; padding: 2px 10px 4px 30px; }
+  #note li.flag.now { color: var(--buoy); }
+  #note li.flag::before { left: 8px; }
+  footer { margin-top: auto; color: #5F7F93; font-size: 15px; }
+  kbd { border: 1px solid #456; border-radius: 4px; padding: 0 5px; }
 </style>
 </head>
 <body>
-<!-- Presenter view: follows the deck window over a BroadcastChannel. → / ← also drive the deck; T resets the timer. -->
-<header><span id="where">Open the deck first</span><span id="clock">00:00</span></header>
-<h1 id="headline"></h1>
-<ul id="note"></ul>
-<div id="next"></div>
-<p style="color:#8FB0C4;font-size:16px"><kbd>→</kbd> next · <kbd>←</kbd> back · <kbd>T</kbd> reset timer (starts on the first click)</p>
+<!-- Follows the deck window over a BroadcastChannel; → / ← also drive the deck; T resets the timer. -->
+<header>
+  <div>
+    <div id="part">Open the deck first</div>
+    <div class="meters">
+      <span>Clicks</span><div class="bar"><i id="clickbar"></i></div><b id="clicks">–</b>
+      <span>Time</span><div class="bar time" id="timebarbox"><i id="timebar"></i></div><b id="parttime">–</b>
+    </div>
+  </div>
+  <div id="clockbox">
+    <div id="clock">00:00<small> / 30:00</small></div>
+    <div id="pace" class="ok"></div>
+    <div id="daytime"></div>
+  </div>
+</header>
+<main>
+  <div class="left">
+    <iframe id="slide" src="index.html?mirror" title="Current slide" tabindex="-1"></iframe>
+    <div id="next"></div>
+  </div>
+  <div class="right">
+    <div id="scene"></div>
+    <ul id="note"></ul>
+    <footer><kbd>→</kbd> next · <kbd>←</kbd> back · <kbd>T</kbd> reset timer (starts on the first click)</footer>
+  </div>
+</main>
 <script>
   const ch = new BroadcastChannel("defense-deck");
   const $ = (id) => document.getElementById(id);
-  let t0 = null;
+  const mmss = (s) => `${s < 0 ? "−" : ""}${String(Math.floor(Math.abs(s) / 60)).padStart(2, "0")}:${String(Math.floor(Math.abs(s)) % 60).padStart(2, "0")}`;
+  let t0 = null, d = null;
+  const entered = {};   // seconds on the clock when each part was first entered
+  const elapsed = () => (t0 ? (Date.now() - t0) / 1000 : 0);
+
   ch.onmessage = (ev) => {
-    const d = ev.data; if (d.index === undefined) return;
+    if (ev.data?.index === undefined) return;
+    d = ev.data;
     if (t0 === null && d.index > 0) t0 = Date.now();
-    $("where").textContent = `${d.scene} · step ${d.index + 1} of ${d.total}`;
-    $("headline").textContent = d.headline; renderNote(d.note);
-    $("next").textContent = d.next ? `Next: ${d.next}` : "";
+    if (t0 !== null && entered[d.part] === undefined) entered[d.part] = elapsed();
+    $("part").innerHTML = `${d.partName}<small>${d.budget ? `scene ${d.sceneNo} of ${d.scenes}` : "not timed"}</small>`;
+    $("clicks").textContent = `${d.click} / ${d.clicks}`;
+    $("clickbar").style.width = `${(100 * d.click) / d.clicks}%`;
+    $("scene").textContent = `${d.scene} · click ${d.step} of ${d.steps}`;
+    $("next").innerHTML = d.next ? `Next scene: <b>${d.next}</b>` : "";
+    renderNote(d.note, d.step);
+    tick();
   };
-  // One bullet per line of the note; lines starting with "Click" mark the next click.
-  function renderNote(note) {
-    $("note").replaceChildren(...(note || "").split("\n").filter(Boolean).map((line) => {
+
+  // Bullets are grouped by click: a line starting with ">" opens the group of the next click; "!" flags a reminder.
+  function renderNote(note, step) {
+    const groups = [[]];
+    for (let line of (note || "").split("\n")) {
+      if (line.startsWith(">")) { groups.push([]); line = line.slice(1); }
+      if (line.trim()) groups[groups.length - 1].push(line);
+    }
+    const now = Math.min(step, groups.length) - 1;
+    $("note").replaceChildren(...groups.flatMap((g, k) => g.map((line) => {
       const li = document.createElement("li");
-      if (line.startsWith("Click")) { li.className = "click"; line = line.replace(/^Click:?\s*/, "Click: "); }
-      li.textContent = line;
+      const flag = line.startsWith("!");
+      li.textContent = flag ? line.slice(1) : line;
+      li.className = [k === now ? "now" : k > now ? "later" : "", flag ? "flag" : ""].join(" ").trim();
       return li;
-    }));
+    })));
   }
+
+  // Clock, the time spent in the current part against its budget, and the pace: where the clock stands against
+  // where the plan would be at this click (start of the part + the share of its clicks done × its budget).
+  function tick() {
+    const s = elapsed();
+    $("clock").innerHTML = `${mmss(s)}<small> / 30:00</small>`;
+    $("daytime").textContent = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    if (!d || !d.budget) { $("parttime").textContent = "–"; $("timebar").style.width = "0"; $("pace").textContent = ""; return; }
+    const inPart = t0 ? s - (entered[d.part] ?? s) : 0, budget = 60 * d.budget;
+    $("parttime").textContent = `${mmss(inPart)} / ${mmss(budget)}`;
+    $("timebar").style.width = `${Math.min(100, (100 * inPart) / budget)}%`;
+    $("timebarbox").classList.toggle("over", inPart > budget);
+    const plan = 60 * d.plannedStart + ((d.click - 1) / d.clicks) * budget, delta = s - plan;
+    const pace = $("pace");
+    if (!t0) { pace.textContent = ""; return; }
+    pace.className = Math.abs(delta) < 30 ? "ok" : delta > 0 ? "behind" : "ahead";
+    pace.textContent = Math.abs(delta) < 30 ? "on time" : `${mmss(Math.abs(delta))} ${delta > 0 ? "behind" : "ahead"}`;
+  }
+  setInterval(tick, 500);
+
   ch.postMessage({ cmd: "hello" });
   addEventListener("keydown", (ev) => {
     if (["ArrowRight", "PageDown", " "].includes(ev.key)) ch.postMessage({ cmd: "next" });
     else if (["ArrowLeft", "PageUp"].includes(ev.key)) ch.postMessage({ cmd: "prev" });
-    else if (ev.key === "t" || ev.key === "T") t0 = null;
+    else if (ev.key === "t" || ev.key === "T") { t0 = null; for (const k in entered) delete entered[k]; tick(); }
+    else return;
+    ev.preventDefault();
   });
-  setInterval(() => { const s = t0 ? Math.floor((Date.now() - t0) / 1000) : 0;
-    $("clock").textContent = `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`; }, 500);
 </script>
 </body>
 </html>

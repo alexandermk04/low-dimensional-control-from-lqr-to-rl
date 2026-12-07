@@ -3,7 +3,7 @@
 Living document. Every design, wording and build decision for the defense deck is checked
 against this file. When a decision changes, change it here first.
 
-- **Status:** v0.4 (2026-12-06): restructure after the meeting with the supervisor (audience without a control
+- **Status:** v0.5 (2026-12-07): presenter view and new motivation scene; see §12.6. v0.4 (2026-12-06): restructure after the meeting with the supervisor (audience without a control
   background, fewer formulas); see §12.4. v0.3 (2026-11-13): content pass after the first walk-through (`improvements.md`); see §12.
   v0.2 (2026-11-12). v0.1 came from the interview on 2026-11-07; v0.2 rebuilds the
   presentation layer after the review of the v1 deck: one continuous stage instead of slides, a
@@ -85,7 +85,7 @@ the research question and shows the evidence for each finding.
 
 The "Syllabus" theme (pale background, white rounded cards, small chips, a dotted connector, at
 most three accent colours) in maritime colours that fit the TUHH logo. No dark surfaces, no
-gradients, no sharp corners, no photographs.
+gradients, no sharp corners, no photographs (one exception: the clip and photo of the motivation scene, §12.6).
 
 ### 3.1 Tokens
 
@@ -196,7 +196,8 @@ The talk is one continuous piece, not a sequence of slides.
 ## 6. Animated Elements
 
 **No controls in the talk:** no buttons, dropdowns, sliders or hover. Everything advances with the
-clicker; `R` replays the animation of the current scene.
+clicker; `R` replays the animation of the current scene. Exception (2026-12-07): the backup simulation, where channel
+and intensity are picked with the mouse and a play control starts the run.
 
 | Element | Where | What it does |
 | --- | --- | --- |
@@ -215,8 +216,10 @@ inflation" (decision of 2026-11-21); the speaker says that it is a simulated epi
 
 ## 7. Presenter Setup and Q&A
 
-- **Presenter view** on the laptop: speaker notes, current and next slide, elapsed time, and the
-  remaining time against the part budget (§8).
+- **Presenter view** on the laptop in fullscreen (v0.5): the current slide as a live preview, the cues of the
+  scene (current click highlighted), the next scene name on the last click, the full clock against 30:00, and for
+  the current part its clicks done / total, its time spent against its budget (§8) and the pace (ahead / behind
+  the plan at this click).
 - **Keys:** next / previous (clicker), `R` replay, `G` jump grid of all scene titles including the
   backup (for questions), `S` presenter view.
 - **Backup slides** after the closing slide, not counted in the 30 min. The click after the closing
@@ -247,19 +250,20 @@ Order follows `structure.md` (initial, will be refined). Time budget: **6 / 8 / 
 | III · Perception | Ch. 5 | 5 min | Scaling to *pixel* (brief: what we took from it); the camera environment (true motion vs. what the agent sees); encoder quality ($R^2$ of the latents); noise results with screen exits; recap |
 | Conclusions | Ch. 6 | 4 min | Final logbook: what we can and cannot say; what we would do differently now; improvements and future experiments |
 
-Speaker notes are written in English, in the thesis wording, as short bullet points (one list per scene in
-`js/notes.js`, keyed by scene; a line starting with "Click" marks what the next click brings).
+Speaker notes are cues, not text (v0.5): per scene at most five bullets, each a number or one to five words, in
+`js/notes.js`, keyed by scene. A line starting with ">" opens the bullets of the next click; a line starting
+with "!" is a highlighted reminder (an acronym to explain, "→ backup", "back to this later", a caveat).
 
 ### 8.1 Scene outline *(v0.4, 2026-12-06; steps in brackets)*
 
 | Part | Scenes |
 | --- | --- |
-| Basics | Title · Motivation [both bars → headline → research question] · LQR [system and feedback → Kalman (1960) → cost → computed from A, B, Q, R] · Low-dimensional dynamics [one bow-tie: nature → self-driving car] · Double integrator [rail → model] · Inflated loop [loop → lift and projection, schematic, no size, no annotation] · Agenda [vertical line with one dot per part] · Noise channels [four entry points] · Noise intensities (κ ladder) · Cost weights [on the loop → three-row derivation of the cost] · Metrics [S → \|K\| → κ → ΔĴ/Ĵ*] |
+| Basics | Title · Motivation [passive walker → falling humanoid → headline → research question] · LQR [system and feedback → Kalman (1960) → cost → computed from A, B, Q, R] · Low-dimensional dynamics [one bow-tie: nature → self-driving car] · Double integrator [rail → model] · Inflated loop [loop → lift and projection, schematic, no size, no annotation] · Agenda [vertical line with one dot per part] · Noise channels [four entry points] · Noise intensities (κ ladder) · Cost weights [on the loop → three-row derivation of the cost] · Metrics [S → \|K\| → κ → ΔĴ/Ĵ*] |
 | I | Solver map [by column → true-model column dimmed] · Without the model [policy size → identified → model-free] · Measurement noise [IdS vs IdP → hypothesis] · Barely acting controller [κ boxes → rail and control input] · Multiplicative control noise [κ chart left, formula right] · Hypothesis again · Frozen part [K̃₀ and the range → clean observations → noisy observation → numbers] · Findings I |
 | II | PPO (deterministic actor on the loop) · Architectures [all at once] · Parameters [total → trained → "> 90 % fewer"] · Results without noise (*large*) · Control noise [κ → absolute] · Measurement noise · Findings II |
 | III | *Pixel* inflation · Camera environment [loop → setup] · PVE architecture · Results · PVE on the clean loop (replay) · What the latent states encode [position → velocity → control] · Encoding overview (grouped by controller, p / ṗ / p̈) · Noise and screen exits [measurement → parametric] · FcE under measurement noise [clean → *standard* → *divergent*, earlier runs faint, agent view] · Findings III |
 | Conclusions | All findings: can say / cannot say · Done differently [→ future experiments] · Closing |
-| Backup | With the true model [convergence → rank 1 by size → noise] · LQR and setup details [K* → x₀ and K̃₀] · Frozen part in formulas [three steps → proof → cost] · σ table · protocol and PPO details (activations) · thrusters · extractor assumptions · N4SID · simulations [K* under measurement noise → other channels] |
+| Backup | With the true model [convergence → rank 1 by size → noise] · LQR and setup details [K* → x₀ and K̃₀] · Frozen part in formulas [lemma → cost → S-PI shrink step by step] · σ table · PPO [where it is used → actor and critic → clipped objective] · protocol and PPO details (activations) · thrusters · extractor assumptions · N4SID [data → schematic → Hankel windows (h = 2) → schematic → change of basis → settings] · simulation [channel and intensity picked, then played] |
 
 ---
 
@@ -268,8 +272,9 @@ Speaker notes are written in English, in the thesis wording, as short bullet poi
 - **Stage engine:** plain JS modules with GSAP for the tweens: `js/stage.js` (scaling, sequencer,
   headline, route line, jump grid) and one module per actor in `js/actors/`. Scenes are declared in
   `js/deck.js` as a flat list of click steps ("beats").
-- **Presenter view:** `presenter.html` (key `S`): notes, timer and the next headline; it follows the
-  deck window over a BroadcastChannel and can drive it.
+- **Presenter view:** `presenter.html` (key `S`): slide preview, cues, clock and pace; it follows the
+  deck window over a BroadcastChannel and can drive it. The preview is the deck itself in `index.html?mirror`,
+  which only follows the channel (no keys, no messages). Part budgets live in `BUDGET` in `js/stage.js`.
 - **Libraries** (pinned, bundled in `presentation/vendor/`): GSAP 3.13.0, KaTeX 0.16.22 (with
   auto-render), D3 7.9.0. Fonts: Poppins from `@fontsource/poppins` 5.2.5 in
   `assets/fonts/`.
@@ -300,7 +305,7 @@ presentation/
 ├── js/deck.js          all scenes and click steps
 ├── js/notes.js         speaker notes
 ├── js/actors/          title, loop, portal, grid, arch, tags, params, plot, list, sim, replay, mass,
-│                       callout, setup, overview
+│                       callout, setup, overview, flow (backup schematics), clip (PPO objective)
 ├── js/camera.js        JS port of the rasterizer (used by the replay)
 ├── js/sandbox.js       double-integrator simulation (used by the scripted simulation)
 ├── data/               exported JSON (generated)
@@ -427,3 +432,33 @@ Likely questions, each with a backup slide:
   "The effect, shown by our data" (frozen-part bars), "*FcE* and *PVE* encode all, yet *PVE* performs far worse".
 - The bow-tie labels hand over column by column (old label lifts out, new one rises in), and the trapezoids reshape.
 - The *PVE* replay follows the camera results ("*FcE* stays unbeaten").
+
+### 12.6 Presenter view and motivation (2026-12-07)
+
+- **Presenter view:** the deck runs extended on the projector, so the presenter view shows the current slide itself.
+  Notes are reduced to cues (§8). A pace bar per part: clicks done / total and time spent / budget; the full
+  clock stays. Laid out for the MacBook screen in fullscreen.
+- **Motivation:** the human brain and fruit fly bars are replaced by the passive-walker example of the thesis
+  (Sec. 2.4), without neuron counts. Click 1: the Webots animation `Passive_dynamic_walker.gif` by Stpedraz (Wikimedia
+  Commons, CC BY-SA 4.0), labelled "Passive dynamic walker (McGeer), 1990". Click 2: the AP clip of the humanoid AIdol
+  (Idol, Moscow) falling at its debut on 11 Nov. 2025 (footage Moscow News Agency), cropped from a screen recording to
+  `assets/motivation/humanoid-fall.mp4` and cut to the walk and the fall (3.2 s, from 0.75 s), looping. Click 3: the headline. ASIMO and the Unitree G1 were considered and dropped.
+
+### 12.7 Backup revision (2026-12-07)
+
+- **Frozen part:** the scene "in three steps" is dropped; the lemma and the cost proof show the same steps in full.
+- **PPO** gets its own topic (Sec. 4.1.1): where it is used (legged robots, Rudin et al. 2022; dexterous hand, OpenAI 2020;
+  drone racing, Kaufmann et al. 2023, the examples the thesis cites), actor and critic as a schematic built in three clicks
+  (actor and environment → critic → advantage), and the clipped objective drawn over the ratio for Â > 0 and Â < 0.
+- **N4SID:** the data collection and the change of basis stay as equations; projection, SVD and the fit are one schematic
+  (data → Hankel matrices → projection and SVD → least squares), so that it is clear where the matrices come from.
+- **Simulations:** one interactive scene instead of the scripted runs: channel and intensity are picked with the mouse,
+  play runs \(K^{*}\) against the clean loop; the legend sits above the plot (the long channel names were cut off at the
+  right edge). The presenter preview and the PDF show the clean loop only.
+- (later) The S-PI step of the cost proof has its own scene: SVD of the gradient step → soft-thresholding as a sum of
+  rank-1 terms → \(P_\perp\) onto the right singular vectors → orthonormal \(\Phi\) leaves only \(i = l\) →
+  \(s_i \le \chi_i\) → the lemma removes the gradient part.
+- (later) N4SID: after the first click of the schematic, the Hankel matrices are built from the trajectory strip for
+  \(h = 2\) (one window per column, shifted by one step; upper half past, lower half future).
+- (later) PPO is stochastic in training (Gaussian, learned state-independent \(\sigma\), initial log std \(-2\)) and
+  deterministic in the tests (`deterministic=True`, the mean); the actor box states the Gaussian.

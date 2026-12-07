@@ -129,7 +129,9 @@ function swapper(box, math) {
 
 // Route line: the five parts at their share of the 30 minutes (specs.md §8).
 const PARTS = ["B", "I", "II", "III", "C", "X"];
-const STARTS = [0, 6, 14, 21, 26].map((m) => m / 30);
+export const BUDGET = { B: 6, I: 8, II: 7, III: 5, C: 4 };   // minutes per part
+const PLANNED = Object.fromEntries(Object.keys(BUDGET).map((p, i, all) => [p, all.slice(0, i).reduce((s, q) => s + BUDGET[q], 0)]));
+const STARTS = Object.values(PLANNED).map((m) => m / 30);
 
 function route(svg) {
   const x = (f) => 96 + f * (1824 - 96 - 180);
@@ -144,6 +146,8 @@ function route(svg) {
 
 export function createStage({ root, beats, actors, math, partNames = {} }) {
   const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // index.html?mirror is the slide preview inside the presenter view (see the channel below).
+  const mirror = new URLSearchParams(location.search).has("mirror");
   const headline = swapper(root.querySelector("#headline"), math);
   const annotation = swapper(root.querySelector("#annotation"), math);
   const chip = root.querySelector("#chip");
@@ -197,7 +201,7 @@ export function createStage({ root, beats, actors, math, partNames = {} }) {
     tw(chip, { autoAlpha: beat.chip ? 1 : 0 }, ctx, { duration: 0.4 });
     setRoute(beat.part);
     tw(root.querySelector("#route"), { autoAlpha: beat.route === false ? 0 : 1 }, ctx);
-    history.replaceState(null, "", `#${i}`);
+    if (!mirror) history.replaceState(null, "", `#${i}`);
     announce();
   }
 
@@ -227,17 +231,32 @@ export function createStage({ root, beats, actors, math, partNames = {} }) {
   }
 
   // Presenter view (presenter.html) follows over a BroadcastChannel and can send next / prev.
+  // Position of every beat in its part and its scene, for the pace display of the presenter view.
+  const first = (i, same) => { let j = i; while (j > 0 && same(beats[j - 1], beats[i])) j--; return j; };
+  const pos = beats.map((b, i) => {
+    const inPart = beats.filter((c) => c.part === b.part);
+    const scenes = inPart.filter((c, k) => k === 0 || c.scene !== inPart[k - 1].scene);
+    const s0 = first(i, (a, c) => a.scene === c.scene);
+    let s1 = i; while (beats[s1 + 1]?.scene === b.scene) s1++;
+    return { click: inPart.indexOf(b) + 1, clicks: inPart.length, sceneNo: scenes.findLastIndex((c) => beats.indexOf(c) <= i) + 1,
+      scenes: scenes.length, step: i - s0 + 1, steps: s1 - s0 + 1 };
+  });
   const channel = "BroadcastChannel" in window ? new BroadcastChannel("defense-deck") : null;
   const strip = (h) => (h || "").replace(/<[^>]+>/g, "").replace(/\\\(|\\\)/g, "");
-  const announce = () => channel?.postMessage({
-    index, total: beats.length, part: beats[index].part, scene: beats[index].scene,
-    headline: strip(beats[index].headline), note: beats[index].note || "",
-    next: beats[index].hub ? "" : lastOfTopic(index) ? "back to the overview" : strip(beats[index + 1]?.headline) || "",
+  const announce = () => mirror || channel?.postMessage({
+    index, total: beats.length, part: beats[index].part, partName: partNames[beats[index].part] || beats[index].part,
+    budget: BUDGET[beats[index].part] ?? null, plannedStart: PLANNED[beats[index].part] ?? null, ...pos[index],
+    scene: beats[index].scene, headline: strip(beats[index].headline), note: beats[index].note || "",
+    // The next scene, announced on the last click of the current one.
+    next: beats[index].hub ? "" : lastOfTopic(index) ? "back to the overview" : beats[index + 1]?.scene !== beats[index].scene ? beats[index + 1]?.scene || "" : "",
   });
+  // The preview inside the presenter view (?mirror) only follows the deck: it never sends or takes keys.
   if (channel) channel.onmessage = (ev) => {
-    if (ev.data?.cmd === "next") next();
-    if (ev.data?.cmd === "prev") prev();
-    if (ev.data?.cmd === "hello") announce();
+    const d = ev.data || {};
+    if (mirror) { if (d.index !== undefined) go(d.index, true, Math.abs(d.index - index) > 1 && (!!beats[d.index].topic || !!beats[d.index].hub)); return; }
+    if (d.cmd === "next") next();
+    if (d.cmd === "prev") prev();
+    if (d.cmd === "hello") announce();
   };
 
   // Jump grid (G): the first beat of every scene, for questions.
@@ -259,6 +278,7 @@ export function createStage({ root, beats, actors, math, partNames = {} }) {
   }
 
   window.addEventListener("keydown", (ev) => {
+    if (mirror) return;
     if (ev.metaKey || ev.ctrlKey || ev.altKey) return;
     const k = ev.key;
     if (jump.classList.contains("on")) {
@@ -276,15 +296,16 @@ export function createStage({ root, beats, actors, math, partNames = {} }) {
     else if (k === "End") go(beats.length - 1, false);
     else if (k === "r" || k === "R") replay();
     else if (k === "g" || k === "G") toggleJump(true);
-    else if (k === "s" || k === "S") window.open("presenter.html", "presenter", "width=1100,height=760");
+    else if (k === "s" || k === "S") window.open("presenter.html", "presenter", "width=1500,height=950");
     else if (k === "f" || k === "F") document.documentElement.requestFullscreen?.();
     else return;
     announce();
     ev.preventDefault();
   });
-  window.addEventListener("hashchange", () => { go(Number(location.hash.slice(1)) || 0, false); announce(); });
+  if (!mirror) window.addEventListener("hashchange", () => { go(Number(location.hash.slice(1)) || 0, false); announce(); });
 
   go(Number(location.hash.slice(1)) || 0, false);
   announce();
+  if (mirror) channel?.postMessage({ cmd: "hello" });
   return { go, next, prev, replay, get index() { return index; }, beats };
 }

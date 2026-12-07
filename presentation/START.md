@@ -25,13 +25,15 @@ the title.
 ## 3. Open the presenter view
 
 Press `S` in the deck window. The presenter view opens in its own window and follows the deck:
-the current headline, the speaker notes as bullet points (`▸ Click:` marks what the next click brings),
-the next headline and the timer (starts on the first click, `T` resets it).
+the current slide, the cues of the scene (the current click in white, later clicks dimmed with `▸`, reminders in
+orange), the next scene on the last click of a scene, and along the top the clock against 30:00, the clicks and
+the time spent in the current part against its budget, and whether you are ahead or behind the plan.
+The timer starts on the first click; `T` resets it.
 
 ## 4. Arrange the two screens
 
 1. Move the deck window to the projector and press `F` for fullscreen.
-2. Keep the presenter window on the laptop screen.
+2. Keep the presenter window on the laptop screen and make it fullscreen (green button or `Ctrl + Cmd + F`).
 3. Click once into the deck window, so that the clicker keys go there (the presenter window also
    accepts `→` and `←`).
 

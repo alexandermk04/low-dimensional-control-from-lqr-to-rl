@@ -284,3 +284,59 @@ body { font-family: "Poppins", "Helvetica Neue", Arial, sans-serif; color: var(-
 .agenda .name b { font-size: 44px; font-weight: 600; line-height: 1.2; }
 .agenda .eq { font-size: 40px; white-space: nowrap; }
 .aside .block { position: absolute; transform: translateY(-50%); font-size: 40px; }
+
+/* Motivation: an animation and a clip with their year (the only photographs in the deck). */
+.walkers .card { position: absolute; top: 250px; width: 760px; margin: 0; padding: 18px; background: var(--card);
+  border: 2px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); }
+.walkers .frame { position: relative; height: 520px; border-radius: 8px; overflow: hidden; background: var(--deep-soft); }
+.walkers .frame video, .walkers .frame img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.walkers .frame.missing > * { display: none; }
+.walkers .frame.missing::after { content: "missing: " attr(data-src); position: absolute; inset: 0; display: grid;
+  place-items: center; color: var(--muted); font-size: var(--t-small); border: 2px dashed var(--dots); border-radius: 8px; }
+.walkers figcaption { display: grid; grid-template-columns: 1fr auto; row-gap: 2px; padding: 16px 6px 0; }
+.walkers .name { font-size: var(--t-body); font-weight: 500; }
+.walkers .year { font-size: var(--t-body); color: var(--muted); text-align: right; }
+.walkers .credits { position: absolute; left: var(--gutter); top: 966px; margin: 0; font-size: 22px; color: var(--muted); }
+
+/* --- backup schematics (actors/flow.js), the clipped objective (actors/clip.js), the picked simulation --- */
+.flow .flow-node { position: absolute; display: flex; flex-direction: column; justify-content: center; align-items: center;
+  gap: 10px; padding: 16px 22px; background: var(--card); border: 2px solid var(--line); border-radius: 14px;
+  box-shadow: var(--shadow); text-align: center; font-size: var(--t-body); line-height: 1.3; }
+.flow .flow-node.key { border: 3px solid var(--tuhh); }
+.flow .flow-node b { font-weight: 600; }
+.flow .flow-node .sub { font-size: var(--t-small); color: var(--muted); line-height: 1.45; }
+.flow .flow-title { font-size: var(--t-small); font-weight: 600; color: var(--tuhh-ink); }
+.flow .flow-cap { position: absolute; font-size: var(--t-small); color: var(--muted); text-align: center; line-height: 1.4;
+  text-wrap: balance; }
+.flow .flow-edge { font-size: var(--t-small); color: var(--ink); }
+.clip .grid { stroke: var(--line); stroke-width: 2; }
+.clip .base { stroke: var(--muted); stroke-width: 2; }
+.clip .raw { stroke: var(--muted); stroke-width: 2.5; stroke-dasharray: 8 8; }
+.clip .obj { fill: none; stroke: var(--deep); stroke-width: 5; stroke-linejoin: round; stroke-linecap: round; }
+.clip .obj.flat { stroke: var(--buoy); }
+.clip .old { fill: var(--deep); stroke: var(--paper); stroke-width: 4; }
+.clip .tick { font-size: var(--t-small); fill: var(--muted); }
+.clip .clip-formula { font-size: 34px; }
+.clip .clip-title { font-size: var(--t-body); font-weight: 600; }
+.clip .clip-cap { width: 700px; white-space: normal; text-align: center; font-size: var(--t-small); color: var(--muted);
+  line-height: 1.4; }
+.sim .sim-controls { position: absolute; left: var(--gutter); top: 948px; width: 1728px; display: flex; align-items: center;
+  gap: 10px; font-size: 22px; }
+.sim-controls .k { font-weight: 600; margin-right: 4px; }
+.sim-controls .gap { width: 30px; }
+.sim-controls .opt { padding: 4px 15px; border: 2px solid var(--line); border-radius: 18px; background: var(--card);
+  cursor: pointer; user-select: none; white-space: nowrap; transition: border-color .2s, background-color .2s, color .2s; }
+.sim-controls .opt:hover { border-color: var(--tuhh); }
+.sim-controls .opt.on { background: var(--deep); border-color: var(--deep); color: var(--card); }
+.sim-controls .opt.play { margin-left: auto; background: var(--buoy); border-color: var(--buoy); color: var(--ink); font-weight: 600; }
+/* Layers lie on top of each other: only the overview panels and the simulation controls take the mouse. */
+#headline, #annotation, .layer { pointer-events: none; }
+.overview .panel, .sim .sim-controls { pointer-events: auto; }
+.flow .flow-node.cell { padding: 0; border-radius: 10px; box-shadow: none; font-size: 26px; }
+.flow .flow-node.cell.bare { background: none; border-color: transparent; }
+.flow .flow-node.cell.hl { border-color: var(--tuhh); background: #E3F8FA; }
+.flow .window { fill: none; stroke: var(--tuhh); stroke-width: 3; }
+.flow .divider { stroke-dasharray: 9 8; stroke: var(--muted); }
+/* The longest backup derivation (six rows). */
+.list .equations.dense.compact { gap: 18px; font-size: 32px; }
+.list .equations.dense.compact .reason { font-size: 23px; margin-top: 2px; }
