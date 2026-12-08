@@ -10,7 +10,7 @@ export function titleActor(root) {
     <img class="logo" src="assets/tuhh-logo-en.svg" alt="TUHH Hamburg University of Technology">
     <div class="opening">
       <h1>Low-Dimensional Control under Embodiment Constraints: From LQR to Reinforcement Learning</h1>
-      <p>Alexander Michael Kranz · Bachelor's thesis defense<br>
+      <p>Alexander Michael Kranz · Bachelor's thesis defense · December 8, 2026<br>
          Examiners: Prof. Dr. Nihat Ay, Dr. Adwait Datar</p>
       <p class="credit">Design and animations created with Claude Code<br>Design Idea from SlideSpeak</p>
     </div>

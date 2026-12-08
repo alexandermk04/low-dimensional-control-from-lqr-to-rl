@@ -25,7 +25,7 @@ against this file. When a decision changes, change it here first.
 | Author | Alexander Michael Kranz |
 | Examiners | Prof. Dr. Nihat Ay, Dr. Adwait Datar (also supervisor) |
 | Format | 30 min talk, then 15 min questions |
-| Date | *open* |
+| Date | December 8, 2026 |
 | Language | English (slides and wording identical to the thesis) |
 | Setup | Own laptop, two screens: projector shows slides, laptop shows the presenter view |
 
